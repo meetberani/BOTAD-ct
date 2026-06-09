@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Botad Bus Tracker - Admin Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="admin.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body>
+  
+  <div id="loginScreen" class="screen active">
+    <div class="login-box">
+      <h2>Admin Login</h2>
+      <p>Sign in to manage Botad Transit</p>
+      <form id="loginForm">
+        <div class="input-group">
+          <label>Phone Number</label>
+          <input type="text" id="phone" value="9999999999" required />
+        </div>
+        <div class="input-group">
+          <label>Password</label>
+          <input type="password" id="password" value="admin123" required />
+        </div>
+        <button type="submit" class="btn primary">Login</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="dashboardScreen" class="screen">
+    <aside class="sidebar">
+      <div class="brand">
+        <h2>Botad Transit</h2>
+      </div>
+      <nav>
+        <button class="nav-btn active" data-tab="overview">Overview</button>
+        <button class="nav-btn" data-tab="buses">Manage Buses</button>
+        <button class="nav-btn" data-tab="routes">Manage Routes</button>
+        <button class="nav-btn" data-tab="drivers">Manage Drivers</button>
+        <button class="btn danger mt-auto" onclick="logout()">Logout</button>
+      </nav>
+    </aside>
+
+    <main class="content">
+      <header>
+        <h1 id="pageTitle">Dashboard Overview</h1>
+        <div class="user-profile">Admin</div>
+      </header>
+      
+      <div class="tab-content active" id="overview">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <h3>Active Buses</h3>
+            <div class="value" id="stat-activeBuses">-</div>
+          </div>
+          <div class="stat-card">
+            <h3>Total Routes</h3>
+            <div class="value" id="stat-routes">-</div>
+          </div>
+          <div class="stat-card">
+            <h3>Passengers Today</h3>
+            <div class="value" id="stat-passengers">-</div>
+          </div>
+          <div class="stat-card highlight">
+            <h3>Today's Revenue</h3>
+            <div class="value" id="stat-revenue">₹-</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-content" id="buses">
+        <div class="action-bar">
+          <h2>Registered Buses</h2>
+          <button class="btn primary" onclick="showModal('busModal')">+ Add New Bus</button>
+        </div>
+        <div class="table-container">
+          <table id="busesTable">
+            <thead>
+              <tr>
+                <th>Bus Number</th>
+                <th>Capacity</th>
+                <th>Status</th>
+                <th>Driver</th>
+                <th>Route</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="tab-content" id="routes">
+        <div class="action-bar">
+          <h2>Routes & Timetables</h2>
+          <button class="btn primary" onclick="showModal('routeModal')">+ Add New Route</button>
+        </div>
+        <div class="table-container">
+          <table id="routesTable">
+            <thead>
+              <tr>
+                <th>Route Number</th>
+                <th>Route Name</th>
+                <th>Total Stops</th>
+                <th>Distance (km)</th>
+                <th>Time (mins)</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    <div class="tab-content" id="drivers">
+      <div class="action-bar">
+        <h2>Registered Drivers</h2>
+        <button class="btn primary" onclick="showModal('driverModal')">+ Add New Driver</button>
+      </div>
+      <div class="table-container">
+        <table id="driversTable">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Phone</th>
+              <th>Email</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+  <!-- Modals -->
+  <div class="modal-overlay" id="routeModal">
+    <div class="modal" style="width: 800px; max-width: 90vw;">
+      <h2>Add New Route (Interactive Map)</h2>
+      <p style="color: #666; font-size: 14px; margin-bottom: 15px;">1. Type Route Info &nbsp;&nbsp; 2. Click on the map to add Stops in order.</p>
+      <form id="routeForm">
+        <div style="display: flex; gap: 15px;">
+          <div class="input-group" style="flex: 1;">
+            <label>Route Number</label>
+            <input type="text" id="routeNumber" placeholder="e.g. R4" required />
+          </div>
+          <div class="input-group" style="flex: 2;">
+            <label>Route Name</label>
+            <input type="text" id="routeName" placeholder="e.g. Hospital to Station" required />
+          </div>
+        </div>
+        
+        <div class="input-group">
+          <label>Selected Stops</label>
+          <div id="stopsList" style="min-height: 40px; padding: 10px; background: #f8f9fa; border-radius: 6px; font-size: 14px; color: #333;">No stops selected. Click on map!</div>
+        </div>
+
+        <!-- The Map Container -->
+        <div id="routeMap" style="height: 350px; width: 100%; border-radius: 8px; margin-bottom: 15px; border: 1px solid #ddd; z-index: 1;"></div>
+        
+        <div class="modal-actions">
+          <button type="button" class="btn secondary" onclick="closeModal('routeModal')">Cancel</button>
+          <button type="submit" class="btn primary" id="saveRouteBtn">Save Route (Auto-calculates Distance)</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="busModal">
+    <div class="modal">
+      <h2>Add New Bus</h2>
+      <form id="busForm">
+        <div class="input-group">
+          <label>Bus Number (e.g. GJ-11-AA-1234)</label>
+          <input type="text" id="busNumber" required />
+        </div>
+        <div class="input-group">
+          <label>Bus Name (e.g. Express 1)</label>
+          <input type="text" id="busName" required />
+        </div>
+        <div class="input-group">
+          <label>Capacity</label>
+          <input type="number" id="capacity" value="50" required />
+        </div>
+        <div class="input-group">
+          <label>Assign Route</label>
+          <select id="busRouteSelect" required>
+            <option value="">Loading routes...</option>
+          </select>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn secondary" onclick="closeModal('busModal')">Cancel</button>
+          <button type="submit" class="btn primary">Save Bus</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="driverModal">
+    <div class="modal">
+      <h2>Add New Driver</h2>
+      <form id="driverForm">
+        <div class="input-group">
+          <label>Name</label>
+          <input type="text" id="driverName" required />
+        </div>
+        <div class="input-group">
+          <label>Phone</label>
+          <input type="text" id="driverPhone" required />
+        </div>
+        <div class="input-group">
+          <label>Password</label>
+          <input type="text" id="driverPassword" required />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn secondary" onclick="closeModal('driverModal')">Cancel</button>
+          <button type="submit" class="btn primary">Save Driver</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="admin.js"></script>
+</body>
+</html>
